@@ -36,9 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,6 +56,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.mnsportstv.app.R
 import com.mnsportstv.app.data.TimeFormatter
 import com.mnsportstv.app.model.FilterOption
 import com.mnsportstv.app.model.GameInfo
@@ -570,7 +570,7 @@ private fun UpcomingGameSection(game: GameInfo) {
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = Icons.Rounded.Schedule,
+                painter = painterResource(R.drawable.ic_schedule),
                 contentDescription = null,
                 tint = MnColors.FocusGold,
                 modifier = Modifier.size(16.dp)
@@ -629,7 +629,7 @@ private fun TvChannelBadge(channel: String?) {
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Icon(
-            imageVector = Icons.Rounded.Tv,
+            painter = painterResource(R.drawable.ic_tv),
             contentDescription = "TV Channel",
             tint = if (hasChannel) MnColors.TvBadgeBorder else MnColors.TextMuted,
             modifier = Modifier.size(15.dp)
