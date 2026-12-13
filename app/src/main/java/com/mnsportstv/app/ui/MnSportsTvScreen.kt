@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -59,6 +58,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,9 +66,9 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.mnsportstv.app.R
 import com.mnsportstv.app.data.TimeFormatter
-import com.mnsportstv.app.model.FilterOption
 import com.mnsportstv.app.model.GameInfo
 import com.mnsportstv.app.model.GameStatus
+import com.mnsportstv.app.model.ScheduleWindow
 import com.mnsportstv.app.model.TeamConfig
 import com.mnsportstv.app.model.TeamScheduleCard
 
@@ -83,8 +83,8 @@ fun MnSportsTvApp(viewModel: SportsViewModel) {
                 .background(MnColors.Background)
         ) {
             val isTvLayout = maxWidth >= 720.dp
-            val horizontalPad = if (isTvLayout) 36.dp else 16.dp
-            val verticalPad = if (isTvLayout) 24.dp else 16.dp
+            val horizontalPad = if (isTvLayout) 28.dp else 14.dp
+            val verticalPad = if (isTvLayout) 18.dp else 14.dp
 
             Column(
                 modifier = Modifier
@@ -93,30 +93,25 @@ fun MnSportsTvApp(viewModel: SportsViewModel) {
             ) {
                 TopHeaderBar(
                     liveCount = state.liveCount,
+                    scheduleWindow = state.scheduleWindow,
                     lastUpdatedEpochMs = state.lastUpdatedEpochMs,
                     isRefreshing = state.isRefreshing,
+                    onToggleWindow = { viewModel.toggleScheduleWindow() },
                     onRefresh = { viewModel.refreshNow() },
                     isTvLayout = isTvLayout
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                FilterBar(
-                    selected = state.selectedFilter,
-                    onSelect = { viewModel.selectFilter(it) }
-                )
-
                 if (state.errorMessage != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = state.errorMessage!!,
                         color = MnColors.FocusGold,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 when {
                     state.isLoading && state.allCards.isEmpty() -> {
@@ -126,7 +121,7 @@ fun MnSportsTvApp(viewModel: SportsViewModel) {
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(color = MnColors.FocusGold)
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = "Loading Minnesota Sports schedules...",
                                     color = MnColors.TextSecondary,
@@ -141,25 +136,50 @@ fun MnSportsTvApp(viewModel: SportsViewModel) {
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "No teams match this filter.",
-                                color = MnColors.TextSecondary,
-                                fontSize = 18.sp
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "No Minnesota games scheduled in the next 7 days.",
+                                    color = MnColors.TextSecondary,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                TvFocusablePillButton(
+                                    label = "Show All Teams",
+                                    onClick = { viewModel.toggleScheduleWindow() }
+                                )
+                            }
                         }
                     }
 
                     else -> {
+                        val cards = state.visibleCards
+                        val columns = when {
+                            !isTvLayout -> 1
+                            cards.size <= 4 -> 2
+                            else -> 3
+                        }
+                        val isCompactGrid = isTvLayout && cards.size > 6
+                        val cardHeight = when {
+                            !isTvLayout -> 154.dp
+                            isCompactGrid -> 136.dp
+                            columns == 3 -> 162.dp
+                            else -> 174.dp
+                        }
+                        val spacing = if (isCompactGrid) 10.dp else 14.dp
+
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(if (isTvLayout) 2 else 1),
-                            horizontalArrangement = Arrangement.spacedBy(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            columns = GridCells.Fixed(columns),
+                            horizontalArrangement = Arrangement.spacedBy(spacing),
+                            verticalArrangement = Arrangement.spacedBy(spacing),
+                            contentPadding = PaddingValues(bottom = 8.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(state.visibleCards, key = { it.team.id }) { card ->
+                            items(cards, key = { it.team.id }) { card ->
                                 TeamGameCard(
                                     card = card,
+                                    cardHeight = cardHeight,
+                                    compact = isCompactGrid || columns == 3,
                                     onClick = { viewModel.openTeamDetail(card) }
                                 )
                             }
@@ -181,8 +201,10 @@ fun MnSportsTvApp(viewModel: SportsViewModel) {
 @Composable
 private fun TopHeaderBar(
     liveCount: Int,
+    scheduleWindow: ScheduleWindow,
     lastUpdatedEpochMs: Long,
     isRefreshing: Boolean,
+    onToggleWindow: () -> Unit,
     onRefresh: () -> Unit,
     isTvLayout: Boolean
 ) {
@@ -194,8 +216,8 @@ private fun TopHeaderBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(Color(0xFF4F2683)),
                 contentAlignment = Alignment.Center
             ) {
@@ -203,28 +225,44 @@ private fun TopHeaderBar(
                     imageVector = Icons.Rounded.Star,
                     contentDescription = null,
                     tint = MnColors.FocusGold,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "MINNESOTA SPORTS",
+                        color = MnColors.TextPrimary,
+                        fontSize = if (isTvLayout) 21.sp else 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF1E293B))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = scheduleWindow.label.uppercase(),
+                            color = MnColors.FocusGold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                    if (liveCount > 0) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        LiveStatusPill(text = "$liveCount LIVE")
+                    }
+                }
                 Text(
-                    text = "MINNESOTA SPORTS",
-                    color = MnColors.TextPrimary,
-                    fontSize = if (isTvLayout) 24.sp else 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    text = "Football · Basketball · Volleyball",
+                    text = "Football · Basketball · Baseball · Volleyball",
                     color = MnColors.TextSecondary,
-                    fontSize = if (isTvLayout) 13.sp else 12.sp
+                    fontSize = 12.sp
                 )
-            }
-
-            if (liveCount > 0) {
-                Spacer(modifier = Modifier.width(16.dp))
-                LiveStatusPill(text = "$liveCount LIVE")
             }
         }
 
@@ -234,10 +272,17 @@ private fun TopHeaderBar(
                 Text(
                     text = "Updated $updated",
                     color = MnColors.TextMuted,
-                    fontSize = 13.sp
+                    fontSize = 12.sp
                 )
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(10.dp))
             }
+
+            TvFocusablePillButton(
+                label = if (scheduleWindow == ScheduleWindow.NEXT_7_DAYS) "All Teams" else "Next 7 Days",
+                onClick = onToggleWindow
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             TvFocusableButton(
                 label = if (isRefreshing) "Updating..." else "Refresh",
@@ -249,58 +294,10 @@ private fun TopHeaderBar(
 }
 
 @Composable
-private fun FilterBar(
-    selected: FilterOption,
-    onSelect: (FilterOption) -> Unit
-) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        items(FilterOption.entries) { option ->
-            var isFocused by remember { mutableStateOf(false) }
-            val isSelected = option == selected
-            val bgColor = when {
-                isSelected -> MnColors.FocusGold
-                isFocused -> MnColors.SurfaceFocused
-                else -> MnColors.Surface
-            }
-            val textColor = if (isSelected) Color(0xFF090E1A) else MnColors.TextPrimary
-            val borderColor = when {
-                isFocused -> Color.White
-                isSelected -> MnColors.FocusGold
-                else -> MnColors.BorderSubtle
-            }
-
-            Box(
-                modifier = Modifier
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .scale(if (isFocused) 1.05f else 1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(bgColor)
-                    .border(
-                        width = if (isFocused) 2.dp else 1.dp,
-                        color = borderColor,
-                        shape = RoundedCornerShape(24.dp)
-                    )
-                    .clickable { onSelect(option) }
-                    .focusable()
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
-            ) {
-                Text(
-                    text = option.label,
-                    color = textColor,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected || isFocused) FontWeight.Bold else FontWeight.Medium
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun TeamGameCard(
     card: TeamScheduleCard,
+    cardHeight: Dp,
+    compact: Boolean,
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -324,37 +321,41 @@ private fun TeamGameCard(
     }
     val borderWidth = when {
         isFocused -> 2.5.dp
-        isLive -> 1.5.dp
+        isLive -> 2.dp
         else -> 1.dp
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = cardBg,
         border = BorderStroke(borderWidth, borderColor),
         modifier = Modifier
             .fillMaxWidth()
+            .height(cardHeight)
             .scale(scale)
             .onFocusChanged { isFocused = it.isFocused }
             .clickable { onClick() }
             .focusable()
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxSize()) {
             // Left Minnesota Team Color Accent Strip
             Box(
                 modifier = Modifier
-                    .width(7.dp)
-                    .height(176.dp)
+                    .width(6.dp)
+                    .fillMaxHeight()
                     .background(Color(card.team.primaryColorHex))
             )
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = if (compact) 12.dp else 16.dp,
+                        vertical = if (compact) 10.dp else 13.dp
+                    ),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Header Row: Team logo + name + league pill + LIVE/Status indicator
+                // Header Row: Team Logo + Name + League/Record + LIVE/Countdown Pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -364,39 +365,42 @@ private fun TeamGameCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        TeamLogoBadge(team = card.team)
-                        Spacer(modifier = Modifier.width(12.dp))
+                        TeamLogoBadge(
+                            team = card.team,
+                            size = if (compact) 32.dp else 38.dp
+                        )
+                        Spacer(modifier = Modifier.width(9.dp))
                         Column {
                             Text(
                                 text = card.team.displayName,
                                 color = if (isOffseason) MnColors.TextSecondary else MnColors.TextPrimary,
-                                fontSize = 18.sp,
+                                fontSize = if (compact) 14.sp else 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "${card.team.leagueLabel} · ${card.team.level.displayName}",
+                                    text = card.team.leagueLabel,
                                     color = MnColors.TextSecondary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 if (!card.teamRecord.isNullOrBlank()) {
                                     Text(
                                         text = " · ${card.teamRecord}",
                                         color = MnColors.TextMuted,
-                                        fontSize = 12.sp
+                                        fontSize = 11.sp
                                     )
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     when {
-                        isLive -> LiveStatusPill(text = "LIVE")
+                        isLive -> LiveStatusPill(text = "LIVE", compact = compact)
                         game != null -> {
                             val countdown = TimeFormatter.formatRelativeCountdown(
                                 game.startTime,
@@ -405,14 +409,14 @@ private fun TeamGameCard(
                             if (countdown != null) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(Color(0xFF1E293B))
-                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
                                     Text(
                                         text = countdown,
                                         color = MnColors.FocusGold,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -421,14 +425,14 @@ private fun TeamGameCard(
                         else -> {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xFF1E293B))
-                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
                                 Text(
                                     text = "OFFSEASON",
                                     color = MnColors.TextMuted,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -436,44 +440,40 @@ private fun TeamGameCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Body Row: LIVE SCOREBOARD vs NEXT UPCOMING vs OFFSEASON
+                // Middle Row: LIVE Scoreboard vs Next Upcoming vs Offseason
                 when {
                     game != null && isLive -> {
-                        LiveScoreSection(team = card.team, game = game)
+                        LiveScoreSection(team = card.team, game = game, compact = compact)
                     }
                     game != null -> {
-                        UpcomingGameSection(game = game)
+                        UpcomingGameSection(game = game, compact = compact)
                     }
                     else -> {
-                        OffseasonSection(lastGame = card.lastCompletedGame)
+                        OffseasonSection(lastGame = card.lastCompletedGame, compact = compact)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Footer Row: Prominent TV Channel Badge + schedule hint
+                // Footer Row: TV Channel Badge + subtle OK schedule hint
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     if (game != null) {
-                        TvChannelBadge(channel = game.tvChannel)
+                        TvChannelBadge(channel = game.tvChannel, compact = compact)
                     } else {
                         Text(
-                            text = "No upcoming broadcast listed",
+                            text = "No games in next 7 days",
                             color = MnColors.TextMuted,
-                            fontSize = 12.sp
+                            fontSize = 11.sp
                         )
                     }
 
                     if (card.upcomingGames.size > 1) {
                         Text(
-                            text = if (isFocused) "OK for full schedule ›" else "${card.upcomingGames.size} upcoming ›",
+                            text = if (isFocused) "OK: schedule ›" else "${card.upcomingGames.size} upcoming ›",
                             color = if (isFocused) MnColors.FocusGold else MnColors.TextMuted,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Normal
                         )
                     }
@@ -484,14 +484,17 @@ private fun TeamGameCard(
 }
 
 @Composable
-private fun LiveScoreSection(team: TeamConfig, game: GameInfo) {
+private fun LiveScoreSection(team: TeamConfig, game: GameInfo, compact: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF1F1420))
-            .border(1.dp, Color(0xFF6B1E28), RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF26121A))
+            .border(1.dp, Color(0xFF88212E), RoundedCornerShape(10.dp))
+            .padding(
+                horizontal = if (compact) 10.dp else 12.dp,
+                vertical = if (compact) 6.dp else 8.dp
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -502,50 +505,111 @@ private fun LiveScoreSection(team: TeamConfig, game: GameInfo) {
                 Text(
                     text = team.abbreviation,
                     color = MnColors.FocusGold,
-                    fontSize = 16.sp,
+                    fontSize = if (compact) 13.sp else 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = game.minnesotaScore ?: "0",
                     color = MnColors.TextPrimary,
-                    fontSize = 28.sp,
+                    fontSize = if (compact) 21.sp else 25.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "  —  ",
+                    text = " — ",
                     color = MnColors.TextMuted,
-                    fontSize = 20.sp,
+                    fontSize = if (compact) 15.sp else 18.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = game.opponentScore ?: "0",
                     color = MnColors.TextPrimary,
-                    fontSize = 28.sp,
+                    fontSize = if (compact) 21.sp else 25.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = game.opponentAbbreviation,
                     color = MnColors.TextSecondary,
-                    fontSize = 16.sp,
+                    fontSize = if (compact) 13.sp else 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
             Text(
-                text = game.statusDetail.ifBlank { "In Progress" },
+                text = game.statusDetail.ifBlank { "LIVE" },
                 color = Color(0xFFFCA5A5),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = if (compact) 12.sp else 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
-        if (game.periodScores.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
+        if (!compact && game.periodScores.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = "By period: ${game.periodScores.joinToString(" · ")}",
                 color = MnColors.TextSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpcomingGameSection(game: GameInfo, compact: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "${game.matchupPrefix} ${game.opponentName}",
+            color = MnColors.TextPrimary,
+            fontSize = if (compact) 14.sp else 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_schedule),
+                contentDescription = null,
+                tint = MnColors.FocusGold,
+                modifier = Modifier.size(if (compact) 14.dp else 15.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = TimeFormatter.formatGameDateTime(game.startTime, game.isTimeTbd),
+                color = Color(0xFFE2E8F0),
+                fontSize = if (compact) 13.sp else 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun OffseasonSection(lastGame: GameInfo?, compact: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "No upcoming games",
+            color = MnColors.TextSecondary,
+            fontSize = if (compact) 13.sp else 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        if (lastGame != null) {
+            Spacer(modifier = Modifier.height(2.dp))
+            val scorePart = if (lastGame.minnesotaScore != null && lastGame.opponentScore != null) {
+                "${lastGame.minnesotaScore}-${lastGame.opponentScore}"
+            } else {
+                ""
+            }
+            Text(
+                text = "Last: ${lastGame.matchupPrefix} ${lastGame.opponentShortName} $scorePart",
+                color = MnColors.TextMuted,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -555,90 +619,34 @@ private fun LiveScoreSection(team: TeamConfig, game: GameInfo) {
 }
 
 @Composable
-private fun UpcomingGameSection(game: GameInfo) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "${game.matchupPrefix} ${game.opponentName}",
-                color = MnColors.TextPrimary,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(R.drawable.ic_schedule),
-                contentDescription = null,
-                tint = MnColors.FocusGold,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = TimeFormatter.formatGameDateTime(game.startTime, game.isTimeTbd),
-                color = Color(0xFFE2E8F0),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-private fun OffseasonSection(lastGame: GameInfo?) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "No upcoming games scheduled",
-            color = MnColors.TextSecondary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium
-        )
-        if (lastGame != null) {
-            Spacer(modifier = Modifier.height(4.dp))
-            val scorePart = if (lastGame.minnesotaScore != null && lastGame.opponentScore != null) {
-                "${lastGame.minnesotaScore}-${lastGame.opponentScore}"
-            } else {
-                ""
-            }
-            Text(
-                text = "Last: ${lastGame.matchupPrefix} ${lastGame.opponentShortName} $scorePart (${lastGame.statusDetail})",
-                color = MnColors.TextMuted,
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun TvChannelBadge(channel: String?) {
+private fun TvChannelBadge(channel: String?, compact: Boolean = false) {
     val hasChannel = !channel.isNullOrBlank()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(7.dp))
             .background(if (hasChannel) MnColors.TvBadgeBg else Color(0xFF1E293B))
             .border(
                 width = 1.dp,
                 color = if (hasChannel) MnColors.TvBadgeBorder else MnColors.BorderSubtle,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(7.dp)
             )
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .padding(
+                horizontal = if (compact) 8.dp else 10.dp,
+                vertical = if (compact) 3.dp else 4.dp
+            )
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_tv),
             contentDescription = "TV Channel",
             tint = if (hasChannel) MnColors.TvBadgeBorder else MnColors.TextMuted,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(if (compact) 13.dp else 14.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = channel ?: "TV TBD",
             color = if (hasChannel) MnColors.TvBadgeText else MnColors.TextMuted,
-            fontSize = 13.sp,
+            fontSize = if (compact) 11.sp else 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -647,7 +655,7 @@ private fun TvChannelBadge(channel: String?) {
 }
 
 @Composable
-private fun LiveStatusPill(text: String) {
+private fun LiveStatusPill(text: String, compact: Boolean = false) {
     val transition = rememberInfiniteTransition(label = "livePulse")
     val dotAlpha by transition.animateFloat(
         initialValue = 1f,
@@ -665,40 +673,43 @@ private fun LiveStatusPill(text: String) {
             .clip(RoundedCornerShape(999.dp))
             .background(MnColors.LiveRedBg)
             .border(1.dp, MnColors.LiveRed, RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(
+                horizontal = if (compact) 7.dp else 9.dp,
+                vertical = if (compact) 3.dp else 4.dp
+            )
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(if (compact) 6.dp else 7.dp)
                 .alpha(dotAlpha)
                 .clip(CircleShape)
                 .background(MnColors.LiveRed)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
             color = Color(0xFFFECACA),
-            fontSize = 12.sp,
+            fontSize = if (compact) 10.sp else 11.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.8.sp
+            letterSpacing = 0.6.sp
         )
     }
 }
 
 @Composable
-private fun TeamLogoBadge(team: TeamConfig) {
+private fun TeamLogoBadge(team: TeamConfig, size: Dp = 36.dp) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(size)
+            .clip(RoundedCornerShape(8.dp))
             .background(Color(team.primaryColorHex).copy(alpha = 0.25f))
-            .border(1.dp, Color(team.primaryColorHex).copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+            .border(1.dp, Color(team.primaryColorHex).copy(alpha = 0.7f), RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = team.abbreviation,
             color = MnColors.TextPrimary,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold
         )
         AsyncImage(
@@ -706,8 +717,38 @@ private fun TeamLogoBadge(team: TeamConfig) {
             contentDescription = team.displayName,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(34.dp)
-                .padding(2.dp)
+                .size(size - 8.dp)
+                .padding(1.dp)
+        )
+    }
+}
+
+@Composable
+private fun TvFocusablePillButton(
+    label: String,
+    onClick: () -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .scale(if (isFocused) 1.05f else 1f)
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (isFocused) MnColors.FocusGold else MnColors.Surface)
+            .border(
+                width = if (isFocused) 2.dp else 1.dp,
+                color = if (isFocused) Color.White else MnColors.BorderSubtle,
+                shape = RoundedCornerShape(9.dp)
+            )
+            .clickable { onClick() }
+            .focusable()
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (isFocused) Color(0xFF090E1A) else MnColors.TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -724,28 +765,28 @@ private fun TvFocusableButton(
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
             .scale(if (isFocused) 1.05f else 1f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(9.dp))
             .background(if (isFocused) MnColors.FocusGold else MnColors.Surface)
             .border(
                 width = if (isFocused) 2.dp else 1.dp,
                 color = if (isFocused) Color.White else MnColors.BorderSubtle,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(9.dp)
             )
             .clickable { onClick() }
             .focusable()
-            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = if (isFocused) Color(0xFF090E1A) else MnColors.TextPrimary,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = label,
             color = if (isFocused) Color(0xFF090E1A) else MnColors.TextPrimary,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
     }
@@ -761,33 +802,33 @@ private fun TeamScheduleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(18.dp),
             color = MnColors.Surface,
             border = BorderStroke(2.dp, MnColors.FocusGold),
             modifier = Modifier
                 .fillMaxWidth(0.75f)
-                .padding(24.dp)
+                .padding(20.dp)
         ) {
-            Column(modifier = Modifier.padding(24.dp)) {
+            Column(modifier = Modifier.padding(22.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TeamLogoBadge(team = card.team)
+                        TeamLogoBadge(team = card.team, size = 40.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = card.team.displayName,
                                 color = MnColors.TextPrimary,
-                                fontSize = 22.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "${card.team.leagueLabel} · Upcoming Schedule",
                                 color = MnColors.TextSecondary,
-                                fontSize = 14.sp
+                                fontSize = 13.sp
                             )
                         }
                     }
@@ -799,9 +840,9 @@ private fun TeamScheduleDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 HorizontalDivider(color = MnColors.BorderSubtle)
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 val gamesToShow = buildList {
                     if (card.featuredGame?.status == GameStatus.LIVE) {
@@ -814,21 +855,21 @@ private fun TeamScheduleDialog(
                     Text(
                         text = "No upcoming games are currently scheduled for this team.",
                         color = MnColors.TextSecondary,
-                        fontSize = 16.sp,
-                        modifier = Modifier.padding(vertical = 20.dp)
+                        fontSize = 15.sp,
+                        modifier = Modifier.padding(vertical = 18.dp)
                     )
                 } else {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(gamesToShow, key = { it.eventId }) { g ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(MnColors.SurfaceMuted)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -836,10 +877,10 @@ private fun TeamScheduleDialog(
                                     Text(
                                         text = "${g.matchupPrefix} ${g.opponentName}",
                                         color = MnColors.TextPrimary,
-                                        fontSize = 16.sp,
+                                        fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
-                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = if (g.status == GameStatus.LIVE) {
                                             "LIVE: ${card.team.abbreviation} ${g.minnesotaScore ?: "0"} - ${g.opponentScore ?: "0"} ${g.opponentAbbreviation} (${g.statusDetail})"
@@ -847,11 +888,11 @@ private fun TeamScheduleDialog(
                                             TimeFormatter.formatGameDateTime(g.startTime, g.isTimeTbd)
                                         },
                                         color = if (g.status == GameStatus.LIVE) Color(0xFFFCA5A5) else MnColors.TextSecondary,
-                                        fontSize = 14.sp
+                                        fontSize = 13.sp
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                TvChannelBadge(channel = g.tvChannel)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                TvChannelBadge(channel = g.tvChannel, compact = true)
                             }
                         }
                     }

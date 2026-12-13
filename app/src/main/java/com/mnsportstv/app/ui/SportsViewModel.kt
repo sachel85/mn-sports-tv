@@ -5,8 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mnsportstv.app.data.EspnJsonParser
 import com.mnsportstv.app.data.SportsRepository
-import com.mnsportstv.app.model.FilterOption
 import com.mnsportstv.app.model.GameStatus
+import com.mnsportstv.app.model.ScheduleWindow
 import com.mnsportstv.app.model.TeamScheduleCard
 import com.mnsportstv.app.widget.MnSportsWidgetProvider
 import kotlinx.coroutines.delay
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 data class SportsUiState(
     val allCards: List<TeamScheduleCard> = emptyList(),
-    val selectedFilter: FilterOption = FilterOption.ALL,
+    val scheduleWindow: ScheduleWindow = ScheduleWindow.NEXT_7_DAYS,
     val selectedTeamDetail: TeamScheduleCard? = null,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -27,7 +27,7 @@ data class SportsUiState(
     val errorMessage: String? = null
 ) {
     val visibleCards: List<TeamScheduleCard>
-        get() = EspnJsonParser.filterCards(allCards, selectedFilter)
+        get() = EspnJsonParser.filterByWindow(allCards, scheduleWindow)
 
     val liveCount: Int
         get() = allCards.count { it.effectiveStatus == GameStatus.LIVE }
@@ -80,7 +80,6 @@ class SportsViewModel(application: Application) : AndroidViewModel(application) 
                         }
                     )
                 }
-                // Keep home screen widget in sync immediately after refresh
                 MnSportsWidgetProvider.updateAllWidgets(getApplication())
             } catch (_: Exception) {
                 _uiState.update {
@@ -94,8 +93,15 @@ class SportsViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun selectFilter(filter: FilterOption) {
-        _uiState.update { it.copy(selectedFilter = filter) }
+    fun toggleScheduleWindow() {
+        _uiState.update { state ->
+            val next = if (state.scheduleWindow == ScheduleWindow.NEXT_7_DAYS) {
+                ScheduleWindow.ALL_TEAMS
+            } else {
+                ScheduleWindow.NEXT_7_DAYS
+            }
+            state.copy(scheduleWindow = next)
+        }
     }
 
     fun openTeamDetail(card: TeamScheduleCard) {

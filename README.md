@@ -2,10 +2,11 @@
 
 A simple, glanceable **Google TV & Android** app, **Home Screen Widget**, and **TV Ambient Screensaver** that tracks the next upcoming game time, **TV channel**, and **live score** for Minnesota Pro and College sports:
 
-- **Football**: Minnesota Vikings (NFL), U of M Golden Gophers (NCAA), St. Thomas Tommies (NCAA)
-- **Men's Basketball**: Minnesota Timberwolves (NBA), U of M Golden Gophers (NCAA), St. Thomas Tommies (NCAA)
-- **Women's Basketball**: Minnesota Lynx (WNBA), U of M Golden Gophers (NCAA), St. Thomas Tommies (NCAA)
-- **Volleyball**: U of M Golden Gophers (NCAA), St. Thomas Tommies (NCAA)
+- **Football**: Minnesota Vikings (NFL), U of M Golden Gophers (NCAA)
+- **Men's Basketball**: Minnesota Timberwolves (NBA), U of M Golden Gophers (NCAA)
+- **Women's Basketball**: Minnesota Lynx (WNBA), U of M Golden Gophers (NCAA)
+- **Baseball**: Minnesota Twins (MLB)
+- **Volleyball**: U of M Golden Gophers (NCAA)
 
 ## Features
 

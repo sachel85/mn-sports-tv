@@ -6,6 +6,7 @@ enum class Sport(val displayName: String, val shortLabel: String) {
     FOOTBALL("Football", "Football"),
     MENS_BASKETBALL("Men's Basketball", "Men's Hoops"),
     WOMENS_BASKETBALL("Women's Basketball", "Women's Hoops"),
+    BASEBALL("Baseball", "Baseball"),
     VOLLEYBALL("Volleyball", "Volleyball")
 }
 
@@ -19,6 +20,11 @@ enum class GameStatus {
     UPCOMING,
     FINAL,
     OFFSEASON
+}
+
+enum class ScheduleWindow(val label: String) {
+    NEXT_7_DAYS("Next 7 Days"),
+    ALL_TEAMS("All Teams")
 }
 
 data class TeamConfig(
@@ -68,14 +74,4 @@ data class TeamScheduleCard(
 ) {
     val effectiveStatus: GameStatus
         get() = featuredGame?.status ?: GameStatus.OFFSEASON
-}
-
-enum class FilterOption(val label: String) {
-    ALL("All"),
-    FOOTBALL("Football"),
-    MENS_BASKETBALL("Men's Basketball"),
-    WOMENS_BASKETBALL("Women's Basketball"),
-    VOLLEYBALL("Volleyball"),
-    PRO("Pro"),
-    COLLEGE("College")
 }

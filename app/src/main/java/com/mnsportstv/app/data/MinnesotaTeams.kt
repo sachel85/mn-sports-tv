@@ -6,7 +6,7 @@ import com.mnsportstv.app.model.TeamConfig
 
 object MinnesotaTeams {
     val all: List<TeamConfig> = listOf(
-        // Pro Teams
+        // Minnesota Pro Teams
         TeamConfig(
             id = "mn_vikings",
             displayName = "Minnesota Vikings",
@@ -55,11 +55,27 @@ object MinnesotaTeams {
             accentColorHex = 0xFF78BE20,
             logoUrl = "https://a.espncdn.com/i/teamlogos/wnba/500/min.png"
         ),
+        TeamConfig(
+            id = "mn_twins",
+            displayName = "Minnesota Twins",
+            shortName = "Twins",
+            abbreviation = "MIN",
+            leagueLabel = "MLB",
+            sport = Sport.BASEBALL,
+            level = Level.PRO,
+            espnSportPath = "baseball",
+            espnLeaguePath = "mlb",
+            espnTeamSlug = "min",
+            espnNumericId = "9",
+            primaryColorHex = 0xFF002B5C,
+            accentColorHex = 0xFFD31145,
+            logoUrl = "https://a.espncdn.com/i/teamlogos/mlb/500/min.png"
+        ),
 
-        // University of Minnesota Golden Gophers (NCAA D1 - Big Ten)
+        // University of Minnesota Golden Gophers (NCAA D1)
         TeamConfig(
             id = "gophers_fb",
-            displayName = "Golden Gophers Football",
+            displayName = "Gophers Football",
             shortName = "Gophers FB",
             abbreviation = "MINN",
             leagueLabel = "NCAA FB",
@@ -75,7 +91,7 @@ object MinnesotaTeams {
         ),
         TeamConfig(
             id = "gophers_mbb",
-            displayName = "Golden Gophers Men's Basketball",
+            displayName = "Gophers M. Basketball",
             shortName = "Gophers MBB",
             abbreviation = "MINN",
             leagueLabel = "NCAA MBB",
@@ -91,7 +107,7 @@ object MinnesotaTeams {
         ),
         TeamConfig(
             id = "gophers_wbb",
-            displayName = "Golden Gophers Women's Basketball",
+            displayName = "Gophers W. Basketball",
             shortName = "Gophers WBB",
             abbreviation = "MINN",
             leagueLabel = "NCAA WBB",
@@ -107,7 +123,7 @@ object MinnesotaTeams {
         ),
         TeamConfig(
             id = "gophers_vb",
-            displayName = "Golden Gophers Volleyball",
+            displayName = "Gophers Volleyball",
             shortName = "Gophers VB",
             abbreviation = "MINN",
             leagueLabel = "NCAA VB",
@@ -120,72 +136,6 @@ object MinnesotaTeams {
             primaryColorHex = 0xFF7A0019,
             accentColorHex = 0xFFFFCC33,
             logoUrl = "https://a.espncdn.com/i/teamlogos/ncaa/500/135.png"
-        ),
-
-        // University of St. Thomas Tommies (NCAA D1)
-        TeamConfig(
-            id = "tommies_fb",
-            displayName = "St. Thomas Football",
-            shortName = "Tommies FB",
-            abbreviation = "STMN",
-            leagueLabel = "NCAA FB",
-            sport = Sport.FOOTBALL,
-            level = Level.COLLEGE,
-            espnSportPath = "football",
-            espnLeaguePath = "college-football",
-            espnTeamSlug = "2900",
-            espnNumericId = "2900",
-            primaryColorHex = 0xFF510C76,
-            accentColorHex = 0xFFC4B5FD,
-            logoUrl = "https://a.espncdn.com/i/teamlogos/ncaa/500/2900.png"
-        ),
-        TeamConfig(
-            id = "tommies_mbb",
-            displayName = "St. Thomas Men's Basketball",
-            shortName = "Tommies MBB",
-            abbreviation = "STMN",
-            leagueLabel = "NCAA MBB",
-            sport = Sport.MENS_BASKETBALL,
-            level = Level.COLLEGE,
-            espnSportPath = "basketball",
-            espnLeaguePath = "mens-college-basketball",
-            espnTeamSlug = "2900",
-            espnNumericId = "2900",
-            primaryColorHex = 0xFF510C76,
-            accentColorHex = 0xFFC4B5FD,
-            logoUrl = "https://a.espncdn.com/i/teamlogos/ncaa/500/2900.png"
-        ),
-        TeamConfig(
-            id = "tommies_wbb",
-            displayName = "St. Thomas Women's Basketball",
-            shortName = "Tommies WBB",
-            abbreviation = "STMN",
-            leagueLabel = "NCAA WBB",
-            sport = Sport.WOMENS_BASKETBALL,
-            level = Level.COLLEGE,
-            espnSportPath = "basketball",
-            espnLeaguePath = "womens-college-basketball",
-            espnTeamSlug = "2900",
-            espnNumericId = "2900",
-            primaryColorHex = 0xFF510C76,
-            accentColorHex = 0xFFC4B5FD,
-            logoUrl = "https://a.espncdn.com/i/teamlogos/ncaa/500/2900.png"
-        ),
-        TeamConfig(
-            id = "tommies_vb",
-            displayName = "St. Thomas Volleyball",
-            shortName = "Tommies VB",
-            abbreviation = "STMN",
-            leagueLabel = "NCAA VB",
-            sport = Sport.VOLLEYBALL,
-            level = Level.COLLEGE,
-            espnSportPath = "volleyball",
-            espnLeaguePath = "womens-college-volleyball",
-            espnTeamSlug = "2900",
-            espnNumericId = "2900",
-            primaryColorHex = 0xFF510C76,
-            accentColorHex = 0xFFC4B5FD,
-            logoUrl = "https://a.espncdn.com/i/teamlogos/ncaa/500/2900.png"
         )
     )
 }

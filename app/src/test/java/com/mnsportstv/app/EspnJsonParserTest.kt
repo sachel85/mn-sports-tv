@@ -2,18 +2,35 @@ package com.mnsportstv.app
 
 import com.mnsportstv.app.data.EspnJsonParser
 import com.mnsportstv.app.data.MinnesotaTeams
-import com.mnsportstv.app.model.FilterOption
 import com.mnsportstv.app.model.GameInfo
 import com.mnsportstv.app.model.GameStatus
+import com.mnsportstv.app.model.ScheduleWindow
 import com.mnsportstv.app.model.TeamScheduleCard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 class EspnJsonParserTest {
+
+    @Test
+    fun teamRoster_containsTwinsAndGophersAndExcludesStThomas() {
+        val ids = MinnesotaTeams.all.map { it.id }
+        assertEquals(8, ids.size)
+        assertTrue(ids.contains("mn_twins"))
+        assertTrue(ids.contains("mn_vikings"))
+        assertTrue(ids.contains("mn_timberwolves"))
+        assertTrue(ids.contains("mn_lynx"))
+        assertTrue(ids.contains("gophers_fb"))
+        assertTrue(ids.contains("gophers_mbb"))
+        assertTrue(ids.contains("gophers_wbb"))
+        assertTrue(ids.contains("gophers_vb"))
+        assertFalse(ids.any { it.startsWith("tommies_") })
+    }
 
     @Test
     fun parseTeamSchedule_selectsNextUpcomingAndTvChannel() {
@@ -146,82 +163,59 @@ class EspnJsonParserTest {
     }
 
     @Test
-    fun sortAndFilterCards_pinsLiveFirstThenChronologicalThenOffseason() {
+    fun sortAndFilterByWindow_keepsLiveAndUpTo7CalendarDaysOut() {
         val vikings = MinnesotaTeams.all.first { it.id == "mn_vikings" }
         val wolves = MinnesotaTeams.all.first { it.id == "mn_timberwolves" }
-        val gophersVb = MinnesotaTeams.all.first { it.id == "gophers_vb" }
-        val lynx = MinnesotaTeams.all.first { it.id == "mn_lynx" }
+        val gophersFb = MinnesotaTeams.all.first { it.id == "gophers_fb" }
+        val twins = MinnesotaTeams.all.first { it.id == "mn_twins" }
 
-        val upcomingLate = TeamScheduleCard(
-            team = vikings,
-            featuredGame = GameInfo(
-                eventId = "1",
-                startTime = Instant.parse("2026-12-21T01:20:00Z"),
-                isTimeTbd = false,
-                status = GameStatus.UPCOMING,
-                statusDetail = "",
-                isMinnesotaHome = true,
-                minnesotaScore = null,
-                opponentName = "Detroit Lions",
-                opponentShortName = "Lions",
-                opponentAbbreviation = "DET",
-                opponentScore = null,
-                opponentLogoUrl = null,
-                tvChannel = "NBC",
-                venueName = null
-            )
-        )
+        val centralZone = ZoneId.of("America/Chicago")
+        // Sunday, Dec 13, 2026 at 12:00 PM Central
+        val now = Instant.parse("2026-12-13T18:00:00Z")
+
         val liveNow = TeamScheduleCard(
             team = wolves,
-            featuredGame = GameInfo(
-                eventId = "2",
-                startTime = Instant.parse("2026-12-13T17:00:00Z"),
-                isTimeTbd = false,
-                status = GameStatus.LIVE,
-                statusDetail = "Q3 5:10",
-                isMinnesotaHome = true,
-                minnesotaScore = "78",
-                opponentName = "LA Lakers",
-                opponentShortName = "Lakers",
-                opponentAbbreviation = "LAL",
-                opponentScore = "72",
-                opponentLogoUrl = null,
-                tvChannel = "ESPN",
-                venueName = null
-            )
+            featuredGame = sampleGame("1", Instant.parse("2026-12-13T17:00:00Z"), GameStatus.LIVE, "ESPN")
         )
-        val offseason = TeamScheduleCard(team = lynx, featuredGame = null)
-        val upcomingSoon = TeamScheduleCard(
-            team = gophersVb,
-            featuredGame = GameInfo(
-                eventId = "3",
-                startTime = Instant.parse("2026-12-14T23:00:00Z"),
-                isTimeTbd = false,
-                status = GameStatus.UPCOMING,
-                statusDetail = "",
-                isMinnesotaHome = true,
-                minnesotaScore = null,
-                opponentName = "Nebraska",
-                opponentShortName = "Nebraska",
-                opponentAbbreviation = "NEB",
-                opponentScore = null,
-                opponentLogoUrl = null,
-                tvChannel = "BTN",
-                venueName = null
-            )
+        // Sunday, Dec 20, 2026 at 7:20 PM Central (exactly 7 calendar days out -> INCLUDED)
+        val vikingsNextSunday = TeamScheduleCard(
+            team = vikings,
+            featuredGame = sampleGame("2", Instant.parse("2026-12-21T01:20:00Z"), GameStatus.UPCOMING, "NBC")
         )
+        // Saturday, Dec 26, 2026 at 6:30 PM Central (13 days out -> EXCLUDED from Next 7 Days)
+        val gophersBowl = TeamScheduleCard(
+            team = gophersFb,
+            featuredGame = sampleGame("3", Instant.parse("2026-12-27T00:30:00Z"), GameStatus.UPCOMING, "ABC")
+        )
+        val twinsOffseason = TeamScheduleCard(team = twins, featuredGame = null)
 
-        val sorted = EspnJsonParser.sortCards(listOf(offseason, upcomingLate, upcomingSoon, liveNow))
-        assertEquals(listOf("mn_timberwolves", "gophers_vb", "mn_vikings", "mn_lynx"), sorted.map { it.team.id })
+        val sorted = EspnJsonParser.sortCards(listOf(twinsOffseason, gophersBowl, vikingsNextSunday, liveNow))
+        assertEquals(listOf("mn_timberwolves", "mn_vikings", "gophers_fb", "mn_twins"), sorted.map { it.team.id })
 
-        val volleyballOnly = EspnJsonParser.filterCards(sorted, FilterOption.VOLLEYBALL)
-        assertEquals(1, volleyballOnly.size)
-        assertEquals("gophers_vb", volleyballOnly.first().team.id)
+        val next7 = EspnJsonParser.filterByWindow(sorted, ScheduleWindow.NEXT_7_DAYS, centralZone, now)
+        assertEquals(listOf("mn_timberwolves", "mn_vikings"), next7.map { it.team.id })
 
-        val proOnly = EspnJsonParser.filterCards(sorted, FilterOption.PRO)
-        assertEquals(3, proOnly.size)
-        assertTrue(proOnly.all { it.team.id in setOf("mn_timberwolves", "mn_vikings", "mn_lynx") })
+        val allTeams = EspnJsonParser.filterByWindow(sorted, ScheduleWindow.ALL_TEAMS, centralZone, now)
+        assertEquals(4, allTeams.size)
+        assertNull(twinsOffseason.featuredGame)
+    }
 
-        assertNull(offseason.featuredGame)
+    private fun sampleGame(id: String, start: Instant, status: GameStatus, tv: String): GameInfo {
+        return GameInfo(
+            eventId = id,
+            startTime = start,
+            isTimeTbd = false,
+            status = status,
+            statusDetail = if (status == GameStatus.LIVE) "Q3 5:10" else "",
+            isMinnesotaHome = true,
+            minnesotaScore = if (status == GameStatus.LIVE) "78" else null,
+            opponentName = "Opponent",
+            opponentShortName = "Opp",
+            opponentAbbreviation = "OPP",
+            opponentScore = if (status == GameStatus.LIVE) "72" else null,
+            opponentLogoUrl = null,
+            tvChannel = tv,
+            venueName = null
+        )
     }
 }

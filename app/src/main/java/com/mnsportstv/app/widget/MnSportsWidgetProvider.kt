@@ -101,10 +101,13 @@ class MnSportsWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshPending)
 
             val snapshot = ScheduleCache(context).load()
-            val activeCards = snapshot?.cards
-                ?.filter { it.featuredGame != null }
-                ?.take(rowIds.size)
-                .orEmpty()
+            val allCards = snapshot?.cards.orEmpty()
+            val weekCards = com.mnsportstv.app.data.EspnJsonParser.filterByWindow(
+                allCards,
+                com.mnsportstv.app.model.ScheduleWindow.NEXT_7_DAYS
+            )
+            val activeCards = (if (weekCards.isNotEmpty()) weekCards else allCards.filter { it.featuredGame != null })
+                .take(rowIds.size)
 
             val liveCount = activeCards.count { it.effectiveStatus == GameStatus.LIVE }
             val headerTitle = if (liveCount > 0) {

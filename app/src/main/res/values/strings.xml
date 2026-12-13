@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">MN Sports TV</string>
     <string name="widget_name">MN Sports Next Up</string>
-    <string name="widget_description">Next upcoming schedules, TV channels, and live scores for Minnesota Football, Basketball, and Volleyball.</string>
+    <string name="widget_description">Next 7 days of schedules, TV channels, and live scores for Minnesota Football, Basketball, Baseball, and Volleyball.</string>
     <string name="screensaver_name">MN Sports Live Board</string>
 </resources>

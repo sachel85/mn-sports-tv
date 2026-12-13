@@ -80,13 +80,18 @@ class MnSportsDreamService : DreamService() {
         val container = rowsContainer ?: return
         container.removeAllViews()
 
-        val activeCards = cards.filter { it.featuredGame != null }.take(6)
+        val weekCards = com.mnsportstv.app.data.EspnJsonParser.filterByWindow(
+            cards,
+            com.mnsportstv.app.model.ScheduleWindow.NEXT_7_DAYS
+        )
+        val activeCards = (if (weekCards.isNotEmpty()) weekCards else cards.filter { it.featuredGame != null })
+            .take(6)
         val liveCount = activeCards.count { it.effectiveStatus == GameStatus.LIVE }
 
         subtitleView?.text = if (liveCount > 0) {
-            "● $liveCount LIVE NOW  ·  Football · Basketball · Volleyball"
+            "● $liveCount LIVE NOW  ·  Next 7 Days  ·  Football · Basketball · Baseball · Volleyball"
         } else {
-            "Upcoming Schedules & TV Channels  ·  Football · Basketball · Volleyball"
+            "Next 7 Days & TV Channels  ·  Football · Basketball · Baseball · Volleyball"
         }
 
         val inflater = LayoutInflater.from(this)

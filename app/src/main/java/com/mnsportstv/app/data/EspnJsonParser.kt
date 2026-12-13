@@ -1,15 +1,15 @@
 package com.mnsportstv.app.data
 
-import com.mnsportstv.app.model.FilterOption
 import com.mnsportstv.app.model.GameInfo
 import com.mnsportstv.app.model.GameStatus
 import com.mnsportstv.app.model.Level
-import com.mnsportstv.app.model.Sport
+import com.mnsportstv.app.model.ScheduleWindow
 import com.mnsportstv.app.model.TeamConfig
 import com.mnsportstv.app.model.TeamScheduleCard
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 data class LiveSummaryPatch(
@@ -277,15 +277,31 @@ object EspnJsonParser {
         )
     }
 
-    fun filterCards(cards: List<TeamScheduleCard>, filter: FilterOption): List<TeamScheduleCard> {
-        return when (filter) {
-            FilterOption.ALL -> cards
-            FilterOption.FOOTBALL -> cards.filter { it.team.sport == Sport.FOOTBALL }
-            FilterOption.MENS_BASKETBALL -> cards.filter { it.team.sport == Sport.MENS_BASKETBALL }
-            FilterOption.WOMENS_BASKETBALL -> cards.filter { it.team.sport == Sport.WOMENS_BASKETBALL }
-            FilterOption.VOLLEYBALL -> cards.filter { it.team.sport == Sport.VOLLEYBALL }
-            FilterOption.PRO -> cards.filter { it.team.level == Level.PRO }
-            FilterOption.COLLEGE -> cards.filter { it.team.level == Level.COLLEGE }
+    fun isWithinNextWeek(
+        game: GameInfo,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Instant.now()
+    ): Boolean {
+        if (game.status == GameStatus.LIVE) return true
+        if (game.status != GameStatus.UPCOMING) return false
+        val start = game.startTime ?: return false
+        val today = now.atZone(zoneId).toLocalDate()
+        val gameDate = start.atZone(zoneId).toLocalDate()
+        return !gameDate.isBefore(today) && !gameDate.isAfter(today.plusDays(7))
+    }
+
+    fun filterByWindow(
+        cards: List<TeamScheduleCard>,
+        window: ScheduleWindow,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        now: Instant = Instant.now()
+    ): List<TeamScheduleCard> {
+        return when (window) {
+            ScheduleWindow.NEXT_7_DAYS -> cards.filter { card ->
+                val game = card.featuredGame ?: return@filter false
+                isWithinNextWeek(game, zoneId, now)
+            }
+            ScheduleWindow.ALL_TEAMS -> cards
         }
     }
 
