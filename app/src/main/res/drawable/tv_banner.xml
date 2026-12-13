@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep North Star Navy Background -->
+    <path
+        android:fillColor="#0C1426"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Subtle Minnesota Purple & Maroon Diagonal Accents -->
+    <path
+        android:fillColor="#4F2683"
+        android:fillAlpha="0.35"
+        android:pathData="M0,0 L135,0 L85,180 L0,180 Z" />
+    <path
+        android:fillColor="#7A0019"
+        android:fillAlpha="0.28"
+        android:pathData="M215,0 L320,0 L320,180 L170,180 Z" />
+
+    <!-- Gold Top Accent Stripe -->
+    <path
+        android:fillColor="#FFC62F"
+        android:pathData="M0,0h320v5h-320z" />
+
+    <!-- North Star Emblem (Left) -->
+    <path
+        android:fillColor="#FFC62F"
+        android:pathData="M68,46 L76,74 L104,82 L76,90 L68,118 L60,90 L32,82 L60,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M68,62 L72,78 L88,82 L72,86 L68,102 L64,86 L48,82 L64,78 Z" />
+
+    <!-- Live Dot Indicator -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M136,52 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Geometric Bold "MN" Mark -->
+    <!-- Letter M -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M128,114 L128,68 L140,68 L153,93 L166,68 L178,68 L178,114 L167,114 L167,85 L156,106 L150,106 L139,85 L139,114 Z" />
+    <!-- Letter N -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M190,114 L190,68 L201,68 L223,97 L223,68 L234,68 L234,114 L223,114 L201,85 L201,114 Z" />
+
+    <!-- Gold "TV" Pill on Right -->
+    <path
+        android:fillColor="#FFC62F"
+        android:pathData="M248,70 L292,70 Q298,70 298,76 L298,106 Q298,112 292,112 L248,112 Q242,112 242,106 L242,76 Q242,70 248,70 Z" />
+    <!-- Letter T -->
+    <path
+        android:fillColor="#0C1426"
+        android:pathData="M250,80 L268,80 L268,86 L262,86 L262,103 L256,103 L256,86 L250,86 Z" />
+    <!-- Letter V -->
+    <path
+        android:fillColor="#0C1426"
+        android:pathData="M271,80 L277,80 L281,95 L285,80 L291,80 L284,103 L278,103 Z" />
+
+    <!-- Subtle Sport Color Dots Bar (Vikings Purple, Wolves Blue, Lynx Green, Gophers Maroon/Gold) -->
+    <path android:fillColor="#4F2683" android:pathData="M128,132h38v6h-38z" />
+    <path android:fillColor="#236192" android:pathData="M172,132h38v6h-38z" />
+    <path android:fillColor="#78BE20" android:pathData="M216,132h38v6h-38z" />
+    <path android:fillColor="#7A0019" android:pathData="M260,132h38v6h-38z" />
+</vector>
